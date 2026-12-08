@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b35">
+  <title>Wiremit · Transfers</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17323b;
+      --muted: #71828a;
+      --line: #e4e9e8;
+      --paper: #ffffff;
+      --canvas: #f4f7f6;
+      --green: #0a8b72;
+      --green-dark: #08735e;
+      --green-soft: #e8f5f1;
+      --navy: #102b35;
+      --amber: #b7791f;
+      --red: #b84848;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--canvas); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 244px minmax(0, 1fr); }
+    .sidebar { position: sticky; top: 0; height: 100vh; padding: 27px 18px 20px; display: flex; flex-direction: column; background: var(--navy); color: #eff8f5; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 11px 37px; color: white; font-size: 18px; font-weight: 750; letter-spacing: -.04em; }
+    .brand-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: #27b28f; color: #092e30; font-size: 18px; font-weight: 900; }
+    .side-label { padding: 0 12px 11px; color: #89a0a6; font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .nav-item { display: flex; align-items: center; gap: 13px; padding: 12px; margin-bottom: 5px; border-radius: 10px; color: #b8c9cb; font-size: 13px; font-weight: 600; }
+    button.nav-item { width: 100%; border: 0; text-align: left; background: transparent; }
+    .nav-item.active { color: #eafff8; background: #1c4650; }
+    .nav-item:hover { color: #fff; background: #193e48; }
+    .nav-item:focus-visible, .signout:focus-visible, .account-button:focus-visible { outline: 3px solid #75d3b4; outline-offset: 2px; }
+    .nav-icon { width: 18px; height: 18px; display: inline-grid; place-items: center; font-size: 17px; }
+    .side-bottom { margin-top: auto; padding: 15px 12px 4px; border-top: 1px solid #25444c; }
+    .profile { display: flex; align-items: center; gap: 11px; }
+    .avatar { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 50%; background: #d8eee7; color: #165344; font-size: 12px; font-weight: 800; }
+    .profile-name { color: #f5fbf9; font-size: 12px; font-weight: 700; }
+    .profile-role { margin-top: 3px; color: #91a8ad; font-size: 10px; }
+    .signout { margin: 14px 0 0 46px; padding: 6px 0; border: 0; color: #b8c9cb; background: transparent; font-size: 11px; font-weight: 650; }
+    .signout:hover { color: white; }
+    .account-button { border: 0; cursor: pointer; }
+    main { min-width: 0; padding: 0 42px 46px; }
+    .topbar { min-height: 73px; display: flex; align-items: center; justify-content: flex-end; gap: 17px; border-bottom: 1px solid var(--line); }
+    .health { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #d8e8e2; border-radius: 20px; background: #fbfefc; color: #47715f; font-size: 11px; font-weight: 650; }
+    .health-dot { width: 7px; height: 7px; border-radius: 50%; background: #26a87d; box-shadow: 0 0 0 3px #dff4eb; }
+    .bell { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: #5c7077; background: white; }
+    .page-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin: 34px 0 23px; }
+    .eyebrow { color: var(--green); font-size: 10px; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
+    h1 { margin: 8px 0 6px; color: #142f39; font-size: clamp(25px, 3vw, 34px); line-height: 1.15; letter-spacing: -.045em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+    .head-actions { display: flex; align-items: center; gap: 9px; }
+    .select-control, .ghost-button { height: 39px; padding: 0 12px; border: 1px solid #dfe7e5; border-radius: 9px; color: #425b63; background: white; font-size: 12px; font-weight: 650; }
+    .ghost-button { display: inline-flex; align-items: center; gap: 7px; }
+    .ghost-button:hover { border-color: #9bcbbb; color: var(--green-dark); }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .stat { min-height: 116px; padding: 17px 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); box-shadow: 0 2px 9px #183e3a05; }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .stat-symbol { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: var(--green); background: var(--green-soft); font-size: 14px; }
+    .stat-value { margin-top: 13px; color: #17343c; font-size: 24px; font-weight: 760; letter-spacing: -.04em; }
+    .stat-note { margin-top: 4px; color: #93a0a4; font-size: 10px; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, .9fr); align-items: start; gap: 17px; }
+    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: white; box-shadow: 0 2px 9px #183e3a05; }
+    .panel-head { min-height: 68px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 15px 19px; border-bottom: 1px solid #edf0ef; }
+    .panel-title { margin: 0; font-size: 14px; font-weight: 750; letter-spacing: -.02em; }
+    .panel-subtitle { margin: 4px 0 0; color: #8a999e; font-size: 10px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th { padding: 12px 16px; color: #839197; background: #fbfcfc; font-size: 9px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+    td { padding: 14px 16px; border-top: 1px solid #f0f3f2; color: #435a62; font-size: 11px; }
+    .recipient { display: flex; align-items: center; gap: 9px; color: #203b43; font-weight: 700; }
+    .recipient-avatar { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 9px; background: #eef4f2; color: #52756a; font-size: 10px; font-weight: 800; }
+    .transfer-id { margin-top: 3px; color: #9aa7aa; font-size: 9px; font-weight: 500; }
+    .amount-main { color: #203b43; font-weight: 720; }
+    .amount-sub { margin-top: 3px; color: #97a3a6; font-size: 9px; }
+    .status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 20px; font-size: 9px; font-weight: 800; }
+    .status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .status.PAID { color: #13805f; background: #e8f5ef; }
+    .status.PENDING { color: #a16b16; background: #fbf3e5; }
+    .status.FAILED { color: #af4a4a; background: #faeceb; }
+    .status.CANCELLED { color: #7c898d; background: #eff2f2; }
+    .cancel-button { padding: 5px 7px; border: 0; border-radius: 6px; color: #9a5d50; background: #fff4f1; font-size: 9px; font-weight: 700; }
+    .cancel-button:hover { background: #ffe6e0; }
+    .empty { padding: 34px 18px; color: #839197; text-align: center; font-size: 12px; }
+    .form-panel { position: sticky; top: 18px; }
+    .form-body { padding: 18px 19px 19px; }
+    .field { margin-bottom: 15px; }
+    .field label { display: block; margin-bottom: 7px; color: #52666d; font-size: 10px; font-weight: 750; }
+    .field select, .field input { width: 100%; height: 41px; padding: 0 11px; border: 1px solid #dfe7e5; border-radius: 8px; outline: none; color: #253f47; background: #fff; font-size: 12px; }
+    .field select:focus, .field input:focus { border-color: #48a88f; box-shadow: 0 0 0 3px #dff3ed; }
+    .amount-input-wrap { position: relative; }
+    .currency { position: absolute; left: 12px; top: 12px; color: #869398; font-size: 12px; }
+    .amount-input-wrap input { padding-left: 37px; font-size: 15px; font-weight: 700; }
+    .fee-box { margin: 17px 0; padding: 12px; border: 1px solid #e4efea; border-radius: 9px; background: #f7fbf9; }
+    .fee-line { display: flex; justify-content: space-between; padding: 4px 0; color: #738389; font-size: 10px; }
+    .fee-line strong { color: #39525a; font-weight: 700; }
+    .fee-line.total { margin-top: 5px; padding-top: 10px; border-top: 1px solid #e1ebe7; color: #29464d; font-size: 11px; font-weight: 750; }
+    .fee-line.total strong { color: #12353c; font-size: 13px; }
+    .submit-button { width: 100%; height: 43px; display: flex; justify-content: center; align-items: center; gap: 9px; border: 0; border-radius: 9px; color: white; background: var(--green); font-size: 12px; font-weight: 760; box-shadow: 0 4px 10px #0a8b7225; }
+    .submit-button:hover { background: var(--green-dark); }
+    .submit-button:disabled { cursor: wait; opacity: .65; }
+    .fine-print { margin: 11px 0 0; color: #92a0a3; text-align: center; font-size: 9px; line-height: 1.5; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 5; max-width: 340px; padding: 13px 16px; border-radius: 10px; color: white; background: #173b40; box-shadow: 0 12px 36px #102b3533; font-size: 12px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { background: #8f3939; }
+    .loading { padding: 30px 18px; color: #849398; text-align: center; font-size: 11px; }
+    [hidden] { display: none !important; }
+    .login-screen { min-height: 100vh; display: grid; place-items: center; padding: 26px; background: radial-gradient(circle at 18% 18%, #d9eee8 0, transparent 30%), radial-gradient(circle at 85% 80%, #d9e6e8 0, transparent 28%), #f4f7f6; }
+    .login-card { width: min(100%, 430px); padding: 38px; border: 1px solid #e1e9e6; border-radius: 18px; background: white; box-shadow: 0 24px 70px #173d3414; }
+    .login-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 32px; color: #17323b; font-size: 20px; font-weight: 800; letter-spacing: -.04em; }
+    .login-brand .brand-mark { width: 39px; height: 39px; border-radius: 12px; }
+    .login-eyebrow { color: var(--green); font-size: 10px; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
+    .login-card h1 { margin-top: 8px; font-size: 29px; }
+    .login-copy { margin: 0 0 24px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .login-field { margin: 15px 0; }
+    .login-field label { display: block; margin-bottom: 7px; color: #52666d; font-size: 11px; font-weight: 750; }
+    .login-field input { width: 100%; height: 45px; padding: 0 12px; border: 1px solid #dfe7e5; border-radius: 9px; outline: none; color: #253f47; background: #fff; font-size: 13px; }
+    .login-field input:focus { border-color: #48a88f; box-shadow: 0 0 0 3px #dff3ed; }
+    .login-error { min-height: 18px; margin: 4px 0 12px; color: #a53f3f; font-size: 11px; }
+    .login-note { margin: 17px 0 0; color: #849398; font-size: 10px; line-height: 1.6; }
+    .recipients-table td:first-child { color: #203b43; font-weight: 700; }
+    .report-breakdown { padding: 18px 20px 22px; }
+    .report-row { display: grid; grid-template-columns: 90px 1fr 35px; align-items: center; gap: 12px; margin: 14px 0; color: #536870; font-size: 11px; }
+    .report-track { height: 8px; overflow: hidden; border-radius: 8px; background: #edf2f0; }
+    .report-bar { height: 100%; min-width: 0; border-radius: inherit; background: #19a080; }
+    .report-bar.PENDING { background: #d6a34d; } .report-bar.FAILED { background: #cf7370; } .report-bar.CANCELLED { background: #9ba8a8; }
+    .report-count { text-align: right; font-weight: 750; }
+    @media (max-width: 1100px) { main { padding-right: 25px; padding-left: 25px; } .content-grid { grid-template-columns: minmax(0, 1.3fr) minmax(285px, .9fr); } .cards { gap: 10px; } .stat { padding: 15px; } }
+    @media (max-width: 850px) { .shell { grid-template-columns: 72px minmax(0, 1fr); } .sidebar { align-items: center; padding: 22px 9px; } .brand { padding: 0 0 33px; } .brand-name, .side-label, .nav-text, .profile-copy, .signout { display: none; } .nav-item { justify-content: center; width: 48px; padding: 13px 0; } button.nav-item { width: 48px; } .side-bottom { padding: 16px 0 0; } .profile { justify-content: center; } .content-grid { grid-template-columns: 1fr; } .form-panel { position: static; grid-row: 1; } }
+    @media (max-width: 620px) { .login-card { padding: 28px 23px; } .shell { display: block; } .sidebar { position: fixed; z-index: 4; inset: auto 0 0; width: 100%; height: 62px; flex-direction: row; justify-content: space-around; padding: 6px 10px; box-shadow: 0 -4px 16px #102b3510; } .brand, .side-label, .side-bottom { display: none; } .nav-item { width: 47px; height: 47px; margin: 0; } button.nav-item { width: 47px; height: 47px; } main { padding: 0 15px 82px; } .topbar { min-height: 58px; } .page-head { align-items: start; flex-direction: column; margin: 24px 0 18px; } .head-actions { width: 100%; } .head-actions select { flex: 1; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat { min-height: 103px; } .stat-value { font-size: 21px; } .panel-head { padding-right: 14px; padding-left: 14px; } td { padding-right: 11px; padding-left: 11px; } .form-panel { grid-row: auto; } }
+  </style>
+</head>
+<body>
+  <section class="login-screen" id="login-screen" aria-labelledby="login-title">
+    <div class="login-card">
+      <div class="login-brand"><span class="brand-mark">W</span><span>wiremit</span></div>
+      <div class="login-eyebrow">Payments workspace</div>
+      <h1 id="login-title">Welcome back</h1>
+      <p class="login-copy">Sign in to open the Wiremit transfers demo.</p>
+      <form id="login-form">
+        <div class="login-field"><label for="login-email">Email address</label><input id="login-email" type="email" autocomplete="username" placeholder="panashe@wiremit.demo" required></div>
+        <div class="login-field"><label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" placeholder="Enter demo password" required></div>
+        <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
+        <button class="submit-button" type="submit">Sign in</button>
+      </form>
+      <p class="login-note">Demo access: <strong>panashe@wiremit.demo</strong> · <strong>wiremit-demo</strong>. This is a prototype with sample data, not real account authentication.</p>
+    </div>
+  </section>
+
+  <div class="shell" id="app-shell" hidden>
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand"><span class="brand-mark">W</span><span class="brand-name">wiremit</span></div>
+      <div class="side-label">Workspace</div>
+      <button class="nav-item active" type="button" data-view="transfers" aria-current="page"><span class="nav-icon">▦</span><span class="nav-text">Transfers</span></button>
+      <button class="nav-item" type="button" data-view="recipients"><span class="nav-icon">♙</span><span class="nav-text">Recipients</span></button>
+      <button class="nav-item" type="button" data-view="reports"><span class="nav-icon">▤</span><span class="nav-text">Reports</span></button>
+      <div class="side-bottom"><div class="profile"><div class="avatar">PM</div><div class="profile-copy"><div class="profile-name">Panashe Muguhu</div><div class="profile-role">Workspace admin</div></div></div><button id="logout-button" class="signout" type="button">Sign out</button></div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div class="health"><span class="health-dot"></span><span id="health-text">Checking service</span></div>
+        <button class="bell" type="button" aria-label="Notifications">♧</button>
+        <button class="avatar account-button" id="account-button" type="button" aria-label="Sign out" title="Sign out">PM</button>
+      </header>
+
+      <section class="app-view" data-view-panel="transfers">
+      <section class="page-head">
+        <div><div class="eyebrow">Payments workspace</div><h1>Transfer overview</h1><p class="subtitle">Track your USD transfers and send money to a recipient.</p></div>
+        <div class="head-actions">
+          <select class="select-control" id="customer-select" aria-label="Select customer">
+            <option value="CUST-001">Amina Moyo</option>
+            <option value="CUST-002">Tariro Ndlovu</option>
+            <option value="CUST-003">Kundai Dube</option>
+          </select>
+          <button class="ghost-button" id="refresh-button" type="button"><span>↻</span> Refresh</button>
+        </div>
+      </section>
+
+      <section class="cards" aria-label="Transfer summary">
+        <article class="stat"><div class="stat-top"><span>Total transfers</span><span class="stat-symbol">↗</span></div><div class="stat-value" id="stat-total">—</div><div class="stat-note">For selected customer</div></article>
+        <article class="stat"><div class="stat-top"><span>Completed</span><span class="stat-symbol">✓</span></div><div class="stat-value" id="stat-paid">—</div><div class="stat-note">Successfully delivered</div></article>
+        <article class="stat"><div class="stat-top"><span>Awaiting action</span><span class="stat-symbol">◷</span></div><div class="stat-value" id="stat-pending">—</div><div class="stat-note">Pending transfers</div></article>
+        <article class="stat"><div class="stat-top"><span>Total volume</span><span class="stat-symbol">$</span></div><div class="stat-value" id="stat-volume">—</div><div class="stat-note">Across all statuses</div></article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2 class="panel-title">Recent transfers</h2><p class="panel-subtitle" id="table-caption">Latest activity for this customer</p></div>
+            <select class="select-control" id="status-filter" aria-label="Filter transfers by status">
+              <option value="">All status</option><option>PENDING</option><option>PAID</option><option>FAILED</option><option>CANCELLED</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Recipient</th><th>Amount</th><th>Status</th><th>Date</th><th></th></tr></thead>
+              <tbody id="transfer-rows"><tr><td colspan="5" class="loading">Loading transfers…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel form-panel">
+          <div class="panel-head"><div><h2 class="panel-title">New transfer</h2><p class="panel-subtitle">Send USD to a saved recipient</p></div><span class="stat-symbol">＋</span></div>
+          <form class="form-body" id="transfer-form">
+            <div class="field"><label for="recipient-select">Recipient</label><select id="recipient-select" required></select></div>
+            <div class="field"><label for="amount-input">Amount to send</label><div class="amount-input-wrap"><span class="currency">USD</span><input id="amount-input" type="number" min="10" max="1000" step="0.01" value="100.00" required></div></div>
+            <div class="fee-box"><div class="fee-line"><span>Transfer amount</span><strong id="preview-amount">$100.00</strong></div><div class="fee-line"><span>Wiremit fee</span><strong id="preview-fee">$3.00</strong></div><div class="fee-line total"><span>Total to pay</span><strong id="preview-total">$103.00</strong></div></div>
+            <button class="submit-button" id="submit-button" type="submit"><span>＋</span> Send transfer</button>
+            <p class="fine-print">3% service fee with a $2.00 minimum. Transfers are created as pending.</p>
+          </form>
+        </article>
+      </section>
+      </section>
+
+      <section class="app-view" data-view-panel="recipients" hidden>
+        <section class="page-head"><div><div class="eyebrow">Address book</div><h1>Recipients</h1><p class="subtitle">Saved recipients for the selected customer.</p></div></section>
+        <article class="panel">
+          <div class="panel-head"><div><h2 class="panel-title">Saved recipients</h2><p class="panel-subtitle" id="recipients-caption"></p></div></div>
+          <div class="table-wrap"><table class="recipients-table"><thead><tr><th>Recipient</th><th>Email</th><th>Recipient ID</th></tr></thead><tbody id="recipient-rows"></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="app-view" data-view-panel="reports" hidden>
+        <section class="page-head"><div><div class="eyebrow">Payments workspace</div><h1>Reports</h1><p class="subtitle" id="reports-caption">Transfer activity for the selected customer.</p></div></section>
+        <section class="cards" aria-label="Report summary">
+          <article class="stat"><div class="stat-top"><span>Transfers</span><span class="stat-symbol">↗</span></div><div class="stat-value" id="report-total">—</div><div class="stat-note">All statuses</div></article>
+          <article class="stat"><div class="stat-top"><span>Paid</span><span class="stat-symbol">✓</span></div><div class="stat-value" id="report-paid">—</div><div class="stat-note">Successfully delivered</div></article>
+          <article class="stat"><div class="stat-top"><span>Pending</span><span class="stat-symbol">◷</span></div><div class="stat-value" id="report-pending">—</div><div class="stat-note">Awaiting action</div></article>
+          <article class="stat"><div class="stat-top"><span>Volume</span><span class="stat-symbol">$</span></div><div class="stat-value" id="report-volume">—</div><div class="stat-note">Transfer amount total</div></article>
+        </section>
+        <article class="panel"><div class="panel-head"><div><h2 class="panel-title">Status breakdown</h2><p class="panel-subtitle">Transfers grouped by current status</p></div></div><div class="report-breakdown" id="report-breakdown"></div></article>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const customers = {
+      "CUST-001": { name: "Amina Moyo", recipients: [{ id: "RCPT-001", name: "Tendai Moyo", email: "tendai@example.test" }, { id: "RCPT-002", name: "Rudo Moyo", email: "rudo@example.test" }] },
+      "CUST-002": { name: "Tariro Ndlovu", recipients: [{ id: "RCPT-003", name: "Farai Ndlovu", email: "farai@example.test" }] },
+      "CUST-003": { name: "Kundai Dube", recipients: [{ id: "RCPT-004", name: "Nyasha Dube", email: "nyasha@example.test" }] },
+    };
+    const recipientById = Object.fromEntries(Object.values(customers).flatMap(customer => customer.recipients.map(recipient => [recipient.id, recipient])));
+    const rows = document.getElementById("transfer-rows");
+    const customerSelect = document.getElementById("customer-select");
+    const recipientSelect = document.getElementById("recipient-select");
+    const amountInput = document.getElementById("amount-input");
+    const toast = document.getElementById("toast");
+    const loginScreen = document.getElementById("login-screen");
+    const appShell = document.getElementById("app-shell");
+    const loginForm = document.getElementById("login-form");
+    const demoEmail = "panashe@wiremit.demo";
+    const demoPassword = "wiremit-demo";
+    let currentTransfers = [];
+    let toastTimer;
+
+    const dollars = value => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value || 0));
+    const initials = name => name.split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase();
+    function notify(message, error = false) {
+      toast.textContent = message;
+      toast.className = `toast show${error ? " error" : ""}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.className = "toast", 3200);
+    }
+    function populateRecipients() {
+      const customer = customers[customerSelect.value];
+      recipientSelect.replaceChildren(...customer.recipients.map(recipient => {
+        const option = document.createElement("option");
+        option.value = recipient.id;
+        option.textContent = `${recipient.name} · ${recipient.email}`;
+        return option;
+      }));
+    }
+    function renderRecipients() {
+      const customer = customers[customerSelect.value];
+      document.getElementById("recipients-caption").textContent = `${customer.name} · ${customer.recipients.length} saved recipient${customer.recipients.length === 1 ? "" : "s"}`;
+      document.getElementById("recipient-rows").innerHTML = customer.recipients.map(recipient => `
+        <tr><td><div class="recipient"><span class="recipient-avatar">${initials(recipient.name)}</span>${recipient.name}</div></td><td>${recipient.email}</td><td>${recipient.id}</td></tr>
+      `).join("");
+    }
+    function renderReports(transfers = currentTransfers) {
+      const customer = customers[customerSelect.value];
+      const statuses = ["PAID", "PENDING", "FAILED", "CANCELLED"];
+      const counts = Object.fromEntries(statuses.map(status => [status, transfers.filter(item => item.status === status).length]));
+      const maxCount = Math.max(1, ...Object.values(counts));
+      document.getElementById("reports-caption").textContent = `${customer.name} · transfer activity summary`;
+      document.getElementById("report-total").textContent = transfers.length;
+      document.getElementById("report-paid").textContent = counts.PAID;
+      document.getElementById("report-pending").textContent = counts.PENDING;
+      document.getElementById("report-volume").textContent = dollars(transfers.reduce((sum, item) => sum + Number(item.amount), 0));
+      document.getElementById("report-breakdown").innerHTML = statuses.map(status => {
+        const count = counts[status];
+        const width = count ? Math.max(8, Math.round(count / maxCount * 100)) : 0;
+        return `<div class="report-row"><strong>${status}</strong><div class="report-track"><div class="report-bar ${status}" style="width:${width}%"></div></div><span class="report-count">${count}</span></div>`;
+      }).join("");
+    }
+    function setActiveView(view) {
+      document.querySelectorAll("[data-view]").forEach(button => {
+        const isActive = button.dataset.view === view;
+        button.classList.toggle("active", isActive);
+        if (isActive) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+      document.querySelectorAll("[data-view-panel]").forEach(panel => {
+        panel.hidden = panel.dataset.viewPanel !== view;
+      });
+      if (view === "recipients") renderRecipients();
+      if (view === "reports") renderReports();
+    }
+    function enterWorkspace() {
+      loginScreen.hidden = true;
+      appShell.hidden = false;
+      populateRecipients();
+      updatePreview();
+      renderRecipients();
+      checkHealth();
+      loadTransfers();
+    }
+    function signOut() {
+      sessionStorage.removeItem("wiremit-demo-auth");
+      appShell.hidden = true;
+      loginScreen.hidden = false;
+      loginForm.reset();
+      document.getElementById("login-error").textContent = "";
+    }
+    function updatePreview() {
+      const amount = Number(amountInput.value || 0);
+      const fee = amount > 0 ? Math.max(2, Math.round(amount * 3 + Number.EPSILON) / 100) : 0;
+      document.getElementById("preview-amount").textContent = dollars(amount);
+      document.getElementById("preview-fee").textContent = dollars(fee);
+      document.getElementById("preview-total").textContent = dollars(amount + fee);
+    }
+    function renderStats(transfers) {
+      document.getElementById("stat-total").textContent = transfers.length;
+      document.getElementById("stat-paid").textContent = transfers.filter(item => item.status === "PAID").length;
+      document.getElementById("stat-pending").textContent = transfers.filter(item => item.status === "PENDING").length;
+      document.getElementById("stat-volume").textContent = dollars(transfers.reduce((sum, item) => sum + Number(item.amount), 0));
+      document.getElementById("table-caption").textContent = `${customers[customerSelect.value].name} · ${transfers.length} transfer${transfers.length === 1 ? "" : "s"}`;
+      renderReports(transfers);
+    }
+    function renderRows(transfers) {
+      const filter = document.getElementById("status-filter").value;
+      const visible = filter ? transfers.filter(item => item.status === filter) : transfers;
+      if (!visible.length) {
+        rows.innerHTML = `<tr><td colspan="5" class="empty">${filter ? `No ${filter.toLowerCase()} transfers found.` : "No transfers yet. Send the first one using the form."}</td></tr>`;
+        return;
+      }
+      rows.innerHTML = visible.map(item => {
+        const recipient = recipientById[item.recipientId] || { name: item.recipientId };
+        const date = new Date(item.createdAt);
+        const displayDate = Number.isNaN(date.valueOf()) ? "—" : date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        const action = item.status === "PENDING" ? `<button class="cancel-button" type="button" data-cancel="${item.id}">Cancel</button>` : "";
+        return `<tr>
+          <td><div class="recipient"><span class="recipient-avatar">${initials(recipient.name)}</span><span>${recipient.name}<span class="transfer-id">${item.id}</span></span></div></td>
+          <td><div class="amount-main">${dollars(item.amount)}</div><div class="amount-sub">Fee ${dollars(item.fee)} · Total ${dollars(item.total)}</div></td>
+          <td><span class="status ${item.status}">${item.status}</span></td>
+          <td>${displayDate}</td><td>${action}</td>
+        </tr>`;
+      }).join("");
+    }
+    async function loadTransfers() {
+      rows.innerHTML = `<tr><td colspan="5" class="loading">Loading transfers…</td></tr>`;
+      try {
+        const response = await fetch(`/customers/${encodeURIComponent(customerSelect.value)}/transfers`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not load transfers");
+        currentTransfers = data;
+        renderStats(currentTransfers);
+        renderRows(currentTransfers);
+      } catch (error) {
+        rows.innerHTML = `<tr><td colspan="5" class="empty">${error.message}</td></tr>`;
+      }
+    }
+    async function checkHealth() {
+      const label = document.getElementById("health-text");
+      try {
+        const response = await fetch("/health");
+        if (!response.ok) throw new Error();
+        label.textContent = "Service operational";
+      } catch {
+        label.textContent = "Service unavailable";
+        document.querySelector(".health-dot").style.background = "#c55252";
+      }
+    }
+
+    document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => setActiveView(button.dataset.view)));
+    document.getElementById("logout-button").addEventListener("click", signOut);
+    document.getElementById("account-button").addEventListener("click", signOut);
+    loginForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const password = document.getElementById("login-password").value;
+      if (email !== demoEmail || password !== demoPassword) {
+        document.getElementById("login-error").textContent = "That demo email or password is not recognized.";
+        return;
+      }
+      sessionStorage.setItem("wiremit-demo-auth", "signed-in");
+      document.getElementById("login-error").textContent = "";
+      setActiveView("transfers");
+      enterWorkspace();
+    });
+    customerSelect.addEventListener("change", () => { populateRecipients(); renderRecipients(); loadTransfers(); });
+    document.getElementById("status-filter").addEventListener("change", () => renderRows(currentTransfers));
+    document.getElementById("refresh-button").addEventListener("click", () => { checkHealth(); loadTransfers(); });
+    amountInput.addEventListener("input", updatePreview);
+    document.getElementById("transfer-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = document.getElementById("submit-button");
+      button.disabled = true;
+      try {
+        const response = await fetch("/transfers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ customerId: customerSelect.value, recipientId: recipientSelect.value, amount: amountInput.value }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Transfer could not be created");
+        notify(`Transfer created · ${data.id.slice(0, 8)} · ${dollars(data.total)} total`);
+        amountInput.value = "100.00";
+        updatePreview();
+        await loadTransfers();
+      } catch (error) {
+        notify(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    rows.addEventListener("click", async event => {
+      const button = event.target.closest("[data-cancel]");
+      if (!button) return;
+      button.disabled = true;
+      try {
+        const response = await fetch(`/transfers/${encodeURIComponent(button.dataset.cancel)}/cancel`, { method: "PATCH" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Transfer could not be cancelled");
+        notify("Pending transfer cancelled");
+        await loadTransfers();
+      } catch (error) {
+        notify(error.message, true);
+        button.disabled = false;
+      }
+    });
+    if (sessionStorage.getItem("wiremit-demo-auth") === "signed-in") enterWorkspace();
+    else signOut();
+  </script>
+</body>
+</html>

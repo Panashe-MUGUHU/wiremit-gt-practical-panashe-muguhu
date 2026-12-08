@@ -4,6 +4,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from decimal import Decimal
+from pathlib import Path
+from urllib.parse import urlsplit
 
 from app import TransferApplication
 from database import Database
@@ -44,6 +46,15 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, response)
 
     def do_GET(self):
+        if urlsplit(self.path).path in {"/", "/index.html"}:
+            page = Path(__file__).with_name("index.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(page)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(page)
+            return
         self._handle("GET")
 
     def do_POST(self):
